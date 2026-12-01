@@ -3,17 +3,29 @@
 /datos/
 /privado/
 
-# Hojas de cálculo y CSV fuera de la carpeta de ejemplos
+# Hojas de cálculo y CSV. Solo se permiten los tres CSV ficticios del ejemplo:
+# no sustituyas su contenido por datos reales, porque Git sí los sigue.
 *.xlsx
 *.xls
 *.ods
 *.csv
-!/examples/*.csv
+!/examples/plantilla_empleados.csv
+!/examples/prevision_demanda_semana.csv
+!/examples/cuadrante_generado.csv
 
 # Claves y configuración local
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+client_secret*.json
+service-account*.json
 
 # Python
 __pycache__/

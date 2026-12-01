@@ -8,6 +8,8 @@ Los archivos son gratuitos y no necesitas saber programar. Puedes usarlos en Cla
 
 👉 **[Mira un ejemplo completo](examples/ejemplo_cuadrante_generado.md)** sin instalar ni ejecutar nada.
 
+![Turnos de un sábado en un restaurante ficticio. De 20:00 a 00:00 falta una persona en Sala](assets/vista-previa.png)
+
 ## El problema que resuelve
 
 Cuadrar los turnos parece fácil hasta que hay que encajarlo todo a la vez:
@@ -83,6 +85,23 @@ Cuando ya tengas un cuadrante, puedes usar estas órdenes:
 | `EXPORTAR CSV` | Obtener el archivo para el validador o una hoja de cálculo |
 | `CORREGIR: ...` | Corregir los errores que haya encontrado el validador |
 
+## 🖥️ Panel de control
+
+El panel reúne en una pantalla el cuadrante, las horas, la cobertura y las alertas. No hay que instalar nada:
+
+1. Descarga el repositorio desde **Code → Download ZIP** y descomprímelo.
+2. Abre [`panel/index.html`](panel/index.html) con doble clic. Verás el restaurante de ejemplo.
+3. Pulsa **Empezar con mis datos** y carga la plantilla y la demanda.
+4. En la pestaña **Agente**, copia la petición y pégala en el chat donde tengas el prompt. Después pide `EXPORTAR CSV` y pega la respuesta en el panel.
+5. Revisa las alertas y pulsa cualquier turno para cambiarlo. Verás cómo afecta a las horas, los descansos y la cobertura **antes de guardarlo**.
+6. Aprueba el cuadrante, imprímelo para el equipo y expórtalo a CSV.
+
+- **Las mismas reglas que el validador:** el panel hace las mismas comprobaciones que el script de Python. Puedes cambiar los límites en **Reglas**, y las órdenes que copies para la IA los incluirán.
+- **Aprobación:** no se puede aprobar si hay errores o falta la demanda. Cualquier cambio en los turnos, las reglas, los datos o la semana anula la aprobación. Es una ayuda para organizarte, no una firma.
+- **Privacidad:** el panel no se conecta a internet ni guarda tus datos. Las órdenes que copias cambian la columna de nombres por códigos, pero **no modifican los textos libres**. Revísalos antes de pegarlos en una IA.
+- **Guardado:** al cerrar o recargar la página se pierden los datos. Exporta el cuadrante y conserva tus CSV. La aprobación no se guarda dentro del CSV: solo aparece en el nombre del archivo y en la hoja impresa.
+- **Impresión:** la hoja no muestra las horas de contrato, las alertas ni las restricciones. Si no está aprobada, incluye el texto «BORRADOR SIN APROBAR».
+
 ## ⚙️ Uso Avanzado (Automatización)
 
 ### Valida el cuadrante con Python
@@ -154,11 +173,16 @@ coordinador-turnos-ia/
 ├── .gitignore
 ├── agent/
 │   └── SYSTEM_PROMPT.md                 # Instrucciones del agente
+├── assets/
+│   ├── linkedin-post.png                # Imagen para redes (1200 × 1350)
+│   └── vista-previa.png                 # Vista previa del repositorio (1280 × 640)
 ├── examples/
 │   ├── plantilla_empleados.csv          # 12 empleados ficticios
 │   ├── prevision_demanda_semana.csv     # 14 franjas: comida y cena
 │   ├── ejemplo_cuadrante_generado.md    # Resultado completo
 │   └── cuadrante_generado.csv           # El mismo cuadrante, para el validador
+├── panel/
+│   └── index.html                       # Panel de control, sin instalación
 └── scripts/
     └── validar_cuadrante.py             # Validador sin dependencias
 ```
@@ -181,7 +205,7 @@ Revisa también tu convenio, los preavisos, los festivos, el trabajo nocturno y 
 - Usa códigos o iniciales en lugar de nombres, siempre que puedas. Aun así, pueden seguir siendo datos personales.
 - No escribas el motivo de una restricción, sobre todo si es médico o familiar. «No disponible los martes» es suficiente.
 - Antes de usar datos reales, revisa las condiciones de privacidad de la herramienta, si usa tus conversaciones para entrenar modelos y tus obligaciones de protección de datos.
-- No subas datos reales a GitHub. `.gitignore` ayuda a evitarlo con las carpetas `datos/` y `privado/` y con los archivos CSV o de Excel que estén fuera de `examples/`. No pongas datos reales en `examples/`.
+- No subas datos reales a GitHub. `.gitignore` ayuda a evitarlo con las carpetas `datos/` y `privado/` y con los archivos de Excel y CSV, salvo los tres CSV de ejemplo. **No pongas datos reales en esos tres archivos**, porque Git sí los sigue.
 
 ### La decisión final es tuya
 

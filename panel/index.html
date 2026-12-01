@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sin conexiones: el navegador bloquea cualquier envío de datos desde esta página. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Panel · Coordinador de turnos</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230052ff'/%3E%3Cpath d='M7 11h9M20 11h5M7 21h5M16 21h9' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --fondo: #f3f5f8; --panel: #fff; --suave: #f8f9fb; --linea: #dde2ea; --linea-fuerte: #b9c1ce;
+  --tinta: #141821; --tinta-2: #505a6b;
+  --acento: #0052ff; --acento-2: #0043d1; --acento-suave: #e9f0ff;
+  --dia: #f0a51c; --noche: #4b45c6; --pista: #e8ebf1;
+  --error: #b3261e; --error-suave: #fdecea; --aviso: #855000; --aviso-suave: #fff4db; --ok: #0a6b43; --ok-suave: #e5f6ee;
+  --radio: 8px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 14px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-variant-numeric: tabular-nums; accent-color: var(--acento); caret-color: var(--acento); }
+::selection { background: #cfe0ff; }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 18px; line-height: 1.3; letter-spacing: -.01em; }
+h2 { font-size: 16px; line-height: 1.35; }
+h3 { font-size: 14px; }
+.sec { color: var(--tinta-2); }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+.btn { min-height: 38px; padding: 7px 14px; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); background: var(--panel); font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.btn:hover { background: var(--suave); border-color: var(--tinta-2); }
+.btn:active { background: var(--pista); }
+.btn.pri { background: var(--acento); border-color: var(--acento); color: #fff; }
+.btn.pri:hover { background: var(--acento-2); border-color: var(--acento-2); }
+.btn:disabled, .btn.pri:disabled { background: var(--pista); border-color: var(--linea); color: #687284; cursor: not-allowed; }
+.btn.ancho { width: 100%; }
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { width: 100%; min-height: 38px; padding: 7px 10px; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); background: var(--panel); }
+textarea { resize: vertical; }
+::placeholder { color: #626c7d; opacity: 1; }
+label.campo { display: grid; gap: 4px; font-weight: 600; }
+label.marca { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+label.marca input { margin: 4px 0 0; flex: none; }
+
+/* Cabecera */
+header.barra { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--linea); }
+.titulo { margin-right: auto; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.semana { display: flex; gap: 8px; align-items: center; font-weight: 600; white-space: nowrap; }
+.semana input { width: 150px !important; }
+
+.ejemplo { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 20px; background: var(--acento-suave); border-bottom: 1px solid #c8d9ff; }
+.ejemplo button { border: 0; padding: 4px 0; background: none; color: var(--acento-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Estado */
+.estado { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; margin: 16px 20px 0; padding: 12px 16px; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--panel); }
+.veredicto { font-size: 16px; font-weight: 700; }
+.estado[data-tono=error] { background: var(--error-suave); border-color: #f0bbb6; } .estado[data-tono=error] .veredicto { color: var(--error); }
+.estado[data-tono=aviso] { background: var(--aviso-suave); border-color: #ecd292; } .estado[data-tono=aviso] .veredicto { color: var(--aviso); }
+.estado[data-tono=ok] { background: var(--ok-suave); border-color: #a9dcc3; } .estado[data-tono=ok] .veredicto { color: var(--ok); }
+.estado b { font-weight: 700; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 16px; padding: 16px 20px 32px; align-items: start; }
+.caja { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--panel); }
+.cab { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--linea); }
+.cab h2 { margin-right: auto; }
+.leyenda { display: flex; gap: 14px; color: var(--tinta-2); }
+.leyenda span::before { content: ""; display: inline-block; width: 18px; height: 6px; margin-right: 6px; border-radius: 3px; vertical-align: 2px; background: var(--dia); }
+.leyenda span + span::before { background: var(--noche); }
+.cab select { width: auto; }
+
+/* Cuadrante */
+.rejilla { overflow-x: auto; }
+table { width: 100%; min-width: 940px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+th, td { border-bottom: 1px solid var(--linea); text-align: left; padding: 0; vertical-align: middle; }
+th { font-weight: 600; }
+thead th { padding: 8px 10px; background: var(--suave); }
+thead th small { display: block; font-weight: 400; color: var(--tinta-2); }
+col.nombre { width: 168px; } col.horas { width: 84px; }
+tbody th, tfoot th, thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); border-right: 1px solid var(--linea); padding: 8px 12px; }
+thead th:first-child { background: var(--suave); }
+tbody th small { display: block; color: var(--tinta-2); font-weight: 400; }
+td.horas { padding: 8px 10px; text-align: right; white-space: nowrap; }
+td.horas small { display: block; color: var(--tinta-2); }
+td.horas.mal small { color: var(--error); font-weight: 600; } td.horas.menos small { color: var(--aviso); font-weight: 600; }
+.celda { display: block; width: 100%; min-height: 58px; padding: 7px 8px; border: 0; background: none; text-align: left; line-height: 1.3; cursor: pointer; transition: background-color .15s; }
+.celda:hover { background: var(--acento-suave); }
+.celda:focus-visible { outline-offset: -2px; }
+.celda.mal { background: var(--error-suave); } .celda.ojo { background: var(--aviso-suave); }
+.celda.mal:hover { background: #fadbd8; } .celda.ojo:hover { background: #ffebbd; }
+.celda b { display: block; font-weight: 600; white-space: nowrap; }
+.celda .tramo { display: block; font-size: 12px; color: var(--tinta-2); white-space: nowrap; }
+.celda.libre { color: #687284; }
+.pista { position: relative; display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--pista); overflow: hidden; }
+.pista i { position: absolute; inset-block: 0; border-radius: 3px; background: var(--dia); }
+.pista i.n { background: var(--noche); }
+
+/* Cobertura, alineada con los días */
+tfoot th, tfoot td { background: var(--suave); }
+tfoot th { background: var(--suave); }
+tfoot tr:first-child > * { border-top: 2px solid var(--linea-fuerte); }
+tfoot td { padding: 7px 8px; }
+.cob { display: flex; justify-content: space-between; gap: 6px; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.cob b { font-weight: 600; white-space: nowrap; }
+.cob.falta { background: var(--error-suave); color: var(--error); } .cob.falta b { font-weight: 700; }
+tbody tr:last-child > *, tfoot tr:last-child > * { border-bottom: 0; }
+
+.vacio { padding: 48px 24px; text-align: center; }
+.vacio p { max-width: 56ch; margin: 8px auto 16px; color: var(--tinta-2); }
+
+/* Lateral */
+aside { display: grid; gap: 16px; }
+.pestanas { display: flex; border-bottom: 1px solid var(--linea); }
+.pestanas button { flex: 1; min-height: 44px; border: 0; border-bottom: 2px solid transparent; background: none; font-weight: 600; color: var(--tinta-2); cursor: pointer; }
+.pestanas button:hover { color: var(--tinta); }
+.pestanas button[aria-selected=true] { color: var(--acento-2); border-bottom-color: var(--acento); }
+.hoja { display: grid; gap: 14px; padding: 16px; }
+.hoja > div { display: grid; gap: 8px; }
+.hoja > div + div { padding-top: 14px; border-top: 1px solid var(--linea); }
+.lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.alerta { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 6px; text-align: left; background: var(--aviso-suave); color: var(--tinta); }
+button.alerta { cursor: pointer; } button.alerta:hover { text-decoration: underline; text-underline-offset: 3px; }
+.alerta b { display: block; color: var(--aviso); }
+.alerta.error { background: var(--error-suave); } .alerta.error b { color: var(--error); }
+details summary { cursor: pointer; font-weight: 600; }
+details ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.firma { color: var(--ok); font-weight: 600; }
+.par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+
+/* Diálogos */
+dialog { width: min(540px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--linea-fuerte); border-radius: 12px; color: inherit; box-shadow: 0 18px 48px rgb(20 24 33 / .24); overflow: auto; }
+dialog::backdrop { background: rgb(20 24 33 / .45); }
+.dlg { display: grid; gap: 16px; padding: 20px; }
+.dlg .pie { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.nota { padding: 10px 12px; border-radius: 6px; background: var(--suave); }
+.nota.error { background: var(--error-suave); color: var(--error); } .nota.aviso { background: var(--aviso-suave); color: var(--aviso); } .nota.ok { background: var(--ok-suave); color: var(--ok); }
+.tramos { display: grid; gap: 8px; }
+.filatramo { display: grid; grid-template-columns: 1fr 1fr 1.2fr auto; gap: 8px; align-items: end; }
+.archivo { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--linea); border-radius: var(--radio); }
+.archivo input { max-width: 100%; }
+.soltar { outline: 3px dashed var(--acento); outline-offset: -10px; }
+
+#mensaje { position: fixed; left: 50%; bottom: 20px; z-index: 5; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: var(--radio); background: var(--tinta); color: #fff; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#mensaje.ver { opacity: 1; }
+.solo-imprimir { display: none; }
+
+@media (max-width: 1240px) { main { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  header.barra, .ejemplo { padding-inline: 12px; } main { padding: 12px 12px 24px; } .estado { margin: 12px 12px 0; }
+  col.nombre { width: 124px; } .filatramo { grid-template-columns: 1fr 1fr; } .acciones .btn { flex: 1; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  body { background: #fff; font-size: 11px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* En el tablón no se muestran contratos, alertas ni cobertura. */
+  header.barra, .ejemplo, .estado, aside, .cab, tfoot, .horas, col.horas, dialog, #mensaje { display: none !important; }
+  main { display: block; padding: 0; } .caja { border: 0; } .rejilla { overflow: visible; }
+  table { min-width: 0; } col.nombre { width: 105px; } tr { break-inside: avoid; }
+  tbody th, thead th:first-child { position: static; padding: 5px; } thead th { padding: 5px; }
+  .celda, .celda.mal, .celda.ojo { min-height: 0; padding: 2px 5px; background: none; line-height: 1.2; font-size: 10.5px; } .celda .tramo { font-size: 9.5px; color: #000; }
+  .pista { height: 4px; margin-top: 2px; } h1 { font-size: 15px; }
+  .solo-imprimir { display: block; margin-bottom: 6px; }
+}
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <div class="titulo">
+    <h1>Coordinador de turnos</h1>
+    <p class="sec">El panel no envía ni guarda tus datos. Exporta el cuadrante antes de cerrarlo.</p>
+  </div>
+  <label class="semana">Semana del <input type="date" id="semana"></label>
+  <div class="acciones">
+    <button class="btn" id="b-deshacer" disabled>Deshacer</button>
+    <button class="btn" id="b-cargar">Cargar datos</button>
+    <button class="btn" id="b-imprimir">Imprimir</button>
+    <button class="btn" id="b-exportar">Exportar CSV</button>
+  </div>
+</header>
+
+<div class="ejemplo" id="aviso-ejemplo">
+  <span>Estás viendo un restaurante ficticio. Puedes editarlo para probar.</span>
+  <button id="b-vaciar">Empezar con mis datos</button>
+</div>
+
+<section class="estado" id="estado" aria-live="polite"></section>
+
+<main>
+  <section class="caja" aria-label="Cuadrante">
+    <div class="solo-imprimir" id="cab-impresa"></div>
+    <div class="cab">
+      <h2>Cuadrante semanal</h2>
+      <div class="leyenda"><span>Empieza antes de las 16:00</span><span>Empieza desde las 16:00</span></div>
+      <select id="filtro" aria-label="Filtrar por puesto"></select>
+    </div>
+    <div class="rejilla" id="rejilla"></div>
+  </section>
+
+  <aside>
+    <section class="caja">
+      <div class="pestanas" role="tablist" aria-label="Control del coordinador">
+        <button role="tab" id="t-alertas" aria-controls="h-alertas" aria-selected="true">Alertas</button>
+        <button role="tab" id="t-agente" aria-controls="h-agente" aria-selected="false" tabindex="-1">Agente</button>
+        <button role="tab" id="t-reglas" aria-controls="h-reglas" aria-selected="false" tabindex="-1">Reglas</button>
+      </div>
+
+      <div class="hoja" role="tabpanel" id="h-alertas" aria-labelledby="t-alertas"></div>
+
+      <div class="hoja" role="tabpanel" id="h-agente" aria-labelledby="t-agente" hidden>
+        <p class="sec">Copia cada orden y pégala en el chat donde tengas el prompt del coordinador. El panel no se conecta con la IA.</p>
+        <label class="marca"><input type="checkbox" id="anonimo" checked><span>Cambiar la columna de nombres por códigos. Revisa tú los textos libres: no se modifican.</span></label>
+        <div>
+          <h3>1. Pedir el cuadrante</h3>
+          <p class="sec">Incluye la plantilla, la demanda y tus reglas.</p>
+          <button class="btn" id="b-generar">Copiar petición</button>
+        </div>
+        <div>
+          <h3>2. Cargar la respuesta</h3>
+          <button class="btn" id="b-pedir-csv">Copiar «EXPORTAR CSV»</button>
+          <label class="campo">Respuesta de la IA
+            <textarea id="pegado" rows="4" spellcheck="false" placeholder="id,nombre,dia,puesto,hora_inicio,hora_fin"></textarea>
+          </label>
+          <button class="btn pri" id="b-pegar">Cargar cuadrante</button>
+          <p class="nota error" id="error-pegado" role="alert" hidden></p>
+        </div>
+        <div>
+          <h3>3. Corregir errores</h3>
+          <p class="sec" id="texto-corregir"></p>
+          <button class="btn" id="b-corregir">Copiar corrección</button>
+        </div>
+        <div>
+          <h3>Pedir un cambio</h3>
+          <label class="campo">¿Qué ha cambiado? <input id="cambio" placeholder="E10 no puede venir el viernes"></label>
+          <button class="btn" id="b-cambio">Copiar cambio</button>
+        </div>
+      </div>
+
+      <form class="hoja" role="tabpanel" id="h-reglas" aria-labelledby="t-reglas" hidden>
+        <p class="sec">Se aplican al instante. Cambiar un valor no significa que sea legal en tu caso.</p>
+        <label class="campo">Descanso mínimo entre jornadas (horas) <input type="number" name="descansoMin" min="0" max="48" step="0.25" required></label>
+        <label class="campo">Horas máximas por jornada <input type="number" name="maxHorasDia" min="0" max="24" step="0.25" required></label>
+        <label class="campo">Días libres mínimos por semana <input type="number" name="minDiasLibres" min="0" max="7" step="1" required></label>
+        <label class="campo">Descanso semanal seguido (horas) <input type="number" name="descansoSemanal" min="0" max="168" step="0.25" required></label>
+        <label class="campo">Tolerancia sobre el contrato (horas) <input type="number" name="tolerancia" min="0" max="40" step="0.25" required></label>
+        <button class="btn" type="button" id="b-reglas">Restaurar valores</button>
+      </form>
+    </section>
+
+    <section class="caja">
+      <div class="cab"><h2>Aprobación</h2></div>
+      <div class="hoja" id="aprobacion"></div>
+    </section>
+  </aside>
+</main>
+
+<dialog id="d-turno" aria-labelledby="turno-titulo">
+  <form class="dlg" method="dialog" id="f-turno">
+    <div><h2 id="turno-titulo"></h2><p class="sec" id="turno-detalle"></p></div>
+    <label class="campo">Turno <select id="turno-codigo"></select></label>
+    <div class="tramos" id="turno-tramos"></div>
+    <button class="btn" type="button" id="b-tramo">Añadir tramo</button>
+    <p class="nota" id="turno-efecto" aria-live="polite"></p>
+    <div class="pie">
+      <button class="btn" type="button" data-cerrar>Cancelar</button>
+      <button class="btn pri" type="submit" id="b-guardar">Guardar turno</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="d-datos" aria-labelledby="datos-titulo">
+  <div class="dlg">
+    <div><h2 id="datos-titulo">Cargar datos</h2>
+      <p class="sec">Selecciona uno o varios CSV. El panel los reconoce por sus columnas. También puedes arrastrarlos a la página.</p></div>
+    <label class="archivo"><b>Plantilla, demanda o cuadrante</b><input type="file" id="archivos" accept=".csv,text/csv" multiple></label>
+    <label class="archivo"><b>Cuadrante de la semana anterior (opcional)</b>
+      <span class="sec">Sirve para revisar el descanso entre el domingo y el lunes.</span>
+      <input type="file" id="archivo-anterior" accept=".csv,text/csv"></label>
+    <div class="nota" id="datos-estado"></div>
+    <p class="nota error" id="datos-error" role="alert" hidden></p>
+    <div class="pie">
+      <button class="btn" type="button" id="b-ejemplo">Ver el ejemplo</button>
+      <button class="btn pri" type="button" data-cerrar>Cerrar</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="mensaje" role="status"></div>
+
+<!-- Datos de ejemplo: copia exacta de los ficheros de la carpeta examples/ -->
+<script type="text/csv" id="ej-empleados">
+id,nombre,rol,horas_contrato_semanal,disponibilidad_y_restricciones,dias_libres_preferidos
+E01,Lucía Romero,Sala,40,Disponibilidad total,Lunes|Martes
+E02,Marcos Vidal,Sala,40,Los jueves solo puede trabajar a partir de las 16:00,Martes|Miércoles
+E03,Nerea Santos,Sala,30,De lunes a jueves debe salir como máximo a las 18:00. Viernes a domingo sin límite,Lunes|Martes
+E04,Adrián Costa,Sala,20,No disponible lunes martes y miércoles. Jueves y viernes solo a partir de las 16:00. Sábado y domingo sin límite,Lunes|Martes|Miércoles
+E05,Paula Ferrer,Sala,20,No disponible los sábados. Puede apoyar en Barra,Miércoles|Sábado
+E06,Hugo Navarro,Barra,40,Disponibilidad total,Lunes|Martes
+E07,Carla Méndez,Barra,30,Disponibilidad total. Puede apoyar en Sala,Miércoles|Jueves
+E08,Andrés Molina,Cocina,40,Disponibilidad total,Lunes|Martes
+E09,Fátima Alaoui,Cocina,40,No puede hacer turno partido,Miércoles|Jueves
+E10,Diego Herrera,Cocina,40,Disponibilidad total,Martes|Miércoles
+E11,Rosa Jiménez,Cocina,30,Debe salir como máximo a las 18:00 todos los días,Sábado|Domingo
+E12,Iván Pardo,Cocina,20,No disponible lunes martes y miércoles,Lunes|Martes|Miércoles
+</script>
+<script type="text/csv" id="ej-demanda">
+dia,franja,hora_inicio,hora_fin,nivel_demanda,comensales_previstos,reservas_confirmadas,min_sala,min_barra,min_cocina,notas
+Lunes,Comida,12:00,16:00,Baja,38,12,2,1,2,Menú del día
+Lunes,Cena,20:00,00:00,Baja,18,6,1,1,1,
+Martes,Comida,12:00,16:00,Baja,40,14,2,1,2,Menú del día
+Martes,Cena,20:00,00:00,Baja,20,8,1,1,1,
+Miércoles,Comida,12:00,16:00,Baja,42,15,2,1,2,Menú del día
+Miércoles,Cena,20:00,00:00,Media,28,12,1,1,2,
+Jueves,Comida,12:00,16:00,Media,48,20,2,1,2,Menú del día
+Jueves,Cena,20:00,00:00,Media,45,26,2,1,2,
+Viernes,Comida,12:00,16:00,Media,55,28,2,1,2,
+Viernes,Cena,20:00,00:00,Alta,92,70,4,2,3,Dos grupos de 12
+Sábado,Comida,12:00,16:00,Alta,88,64,4,1,3,
+Sábado,Cena,20:00,00:00,Alta,120,104,5,2,4,Pico de la semana. Doble turno de mesas
+Domingo,Comida,12:00,16:00,Alta,95,78,4,1,4,Comidas familiares
+Domingo,Cena,20:00,00:00,Media,40,18,2,1,2,
+</script>
+<script type="text/csv" id="ej-turnos">
+id,nombre,dia,puesto,hora_inicio,hora_fin
+E01,Lucía Romero,Miércoles,Sala,12:00,16:00
+E01,Lucía Romero,Miércoles,Sala,20:00,00:00
+E01,Lucía Romero,Jueves,Sala,12:00,16:00
+E01,Lucía Romero,Jueves,Sala,20:00,00:00
+E01,Lucía Romero,Viernes,Sala,12:00,16:00
+E01,Lucía Romero,Viernes,Sala,20:00,00:00
+E01,Lucía Romero,Sábado,Sala,12:00,16:00
+E01,Lucía Romero,Sábado,Sala,20:00,00:00
+E01,Lucía Romero,Domingo,Sala,12:00,16:00
+E01,Lucía Romero,Domingo,Sala,20:00,00:00
+E02,Marcos Vidal,Lunes,Sala,12:00,16:00
+E02,Marcos Vidal,Lunes,Sala,20:00,00:00
+E02,Marcos Vidal,Martes,Sala,12:00,16:00
+E02,Marcos Vidal,Martes,Sala,20:00,00:00
+E02,Marcos Vidal,Viernes,Sala,12:00,16:00
+E02,Marcos Vidal,Viernes,Sala,20:00,00:00
+E02,Marcos Vidal,Sábado,Sala,12:00,16:00
+E02,Marcos Vidal,Sábado,Sala,20:00,00:00
+E02,Marcos Vidal,Domingo,Sala,12:00,16:00
+E02,Marcos Vidal,Domingo,Sala,20:00,00:00
+E03,Nerea Santos,Miércoles,Sala,12:00,18:00
+E03,Nerea Santos,Jueves,Sala,10:00,18:00
+E03,Nerea Santos,Viernes,Sala,20:00,00:00
+E03,Nerea Santos,Sábado,Sala,12:00,16:00
+E03,Nerea Santos,Sábado,Sala,20:00,00:00
+E03,Nerea Santos,Domingo,Sala,12:00,16:00
+E04,Adrián Costa,Jueves,Sala,20:00,00:00
+E04,Adrián Costa,Viernes,Sala,20:00,00:00
+E04,Adrián Costa,Sábado,Sala,12:00,16:00
+E04,Adrián Costa,Sábado,Sala,20:00,00:00
+E04,Adrián Costa,Domingo,Sala,12:00,16:00
+E05,Paula Ferrer,Lunes,Sala,10:00,18:00
+E05,Paula Ferrer,Martes,Sala,12:00,16:00
+E05,Paula Ferrer,Viernes,Sala,20:00,00:00
+E05,Paula Ferrer,Domingo,Sala,12:00,16:00
+E06,Hugo Navarro,Miércoles,Barra,12:00,16:00
+E06,Hugo Navarro,Miércoles,Barra,20:00,00:00
+E06,Hugo Navarro,Jueves,Barra,12:00,16:00
+E06,Hugo Navarro,Jueves,Barra,20:00,00:00
+E06,Hugo Navarro,Viernes,Barra,12:00,16:00
+E06,Hugo Navarro,Viernes,Barra,20:00,00:00
+E06,Hugo Navarro,Sábado,Barra,12:00,16:00
+E06,Hugo Navarro,Sábado,Barra,20:00,00:00
+E06,Hugo Navarro,Domingo,Barra,12:00,16:00
+E06,Hugo Navarro,Domingo,Barra,20:00,00:00
+E07,Carla Méndez,Lunes,Barra,12:00,16:00
+E07,Carla Méndez,Lunes,Barra,20:00,00:00
+E07,Carla Méndez,Martes,Barra,12:00,16:00
+E07,Carla Méndez,Martes,Barra,20:00,00:00
+E07,Carla Méndez,Viernes,Barra,20:00,00:00
+E07,Carla Méndez,Sábado,Barra,18:00,00:00
+E07,Carla Méndez,Domingo,Barra,12:00,16:00
+E08,Andrés Molina,Miércoles,Cocina,12:00,16:00
+E08,Andrés Molina,Miércoles,Cocina,20:00,00:00
+E08,Andrés Molina,Jueves,Cocina,12:00,16:00
+E08,Andrés Molina,Jueves,Cocina,20:00,00:00
+E08,Andrés Molina,Viernes,Cocina,12:00,16:00
+E08,Andrés Molina,Viernes,Cocina,20:00,00:00
+E08,Andrés Molina,Sábado,Cocina,12:00,16:00
+E08,Andrés Molina,Sábado,Cocina,20:00,00:00
+E08,Andrés Molina,Domingo,Cocina,12:00,16:00
+E08,Andrés Molina,Domingo,Cocina,20:00,00:00
+E09,Fátima Alaoui,Lunes,Cocina,10:00,18:00
+E09,Fátima Alaoui,Martes,Cocina,10:00,18:00
+E09,Fátima Alaoui,Miércoles,Cocina,16:00,00:00
+E09,Fátima Alaoui,Sábado,Cocina,16:00,00:00
+E09,Fátima Alaoui,Domingo,Cocina,16:00,00:00
+E10,Diego Herrera,Lunes,Cocina,12:00,16:00
+E10,Diego Herrera,Lunes,Cocina,20:00,00:00
+E10,Diego Herrera,Martes,Cocina,12:00,16:00
+E10,Diego Herrera,Martes,Cocina,20:00,00:00
+E10,Diego Herrera,Viernes,Cocina,12:00,16:00
+E10,Diego Herrera,Viernes,Cocina,20:00,00:00
+E10,Diego Herrera,Sábado,Cocina,12:00,16:00
+E10,Diego Herrera,Sábado,Cocina,20:00,00:00
+E10,Diego Herrera,Domingo,Cocina,12:00,16:00
+E10,Diego Herrera,Domingo,Cocina,20:00,00:00
+E11,Rosa Jiménez,Miércoles,Cocina,12:00,18:00
+E11,Rosa Jiménez,Jueves,Cocina,10:00,18:00
+E11,Rosa Jiménez,Viernes,Cocina,10:00,18:00
+E11,Rosa Jiménez,Domingo,Cocina,10:00,18:00
+E12,Iván Pardo,Jueves,Cocina,20:00,00:00
+E12,Iván Pardo,Viernes,Cocina,20:00,00:00
+E12,Iván Pardo,Sábado,Cocina,12:00,16:00
+E12,Iván Pardo,Sábado,Cocina,20:00,00:00
+E12,Iván Pardo,Domingo,Cocina,12:00,16:00
+</script>
+
+<script id="nucleo">
+"use strict";
+/* NÚCLEO: mismas reglas y mensajes que scripts/validar_cuadrante.py. No usa la página. */
+const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+const MIN_DIA = 1440, MIN_SEMANA = 7 * MIN_DIA;
+const REGLAS_BASE = { descansoMin: 12, maxHorasDia: 9, minDiasLibres: 2, descansoSemanal: 36, tolerancia: 0 };
+
+const normalizar = (t) => (t || "").trim().toLowerCase().normalize("NFD").replace(/\p{Mn}/gu, "");
+const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+const num = (n) => String(Number(n.toPrecision(6)));
+const horasDe = (minutos) => Math.round(minutos / 60 * 100) / 100;
+const hhmm = (m) => String(Math.floor(m % MIN_DIA / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
+function leerCSV(texto, nombre) {
+  texto = texto.replace(/^﻿/, "");
+  if (!texto.trim()) throw new Error(`${nombre}: el fichero está vacío.`);
+  const cabecera = texto.split(/\r\n|\n|\r/, 1)[0];
+  const sep = cabecera.split(";").length > cabecera.split(",").length ? ";" : ",";
+  const filas = [];
+  let fila = [], campo = "", comillas = false, linea = 1, inicio = 1;
+  const cerrarFila = () => {
+    fila.push(campo); campo = "";
+    if (fila.length > 1 || fila[0] !== "") filas.push({ linea: inicio, fila });
+    fila = [];
+  };
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (c === "\n" || (c === "\r" && texto[i + 1] !== "\n")) linea++;
+    if (comillas) {
+      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+      else if (c === '"') comillas = false;
+      else campo += c;
+    } else if (c === '"' && campo === "") comillas = true;
+    else if (c === sep) { fila.push(campo); campo = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && texto[i + 1] === "\n") { i++; linea++; }
+      cerrarFila(); inicio = linea;
+    } else campo += c;
+  }
+  if (comillas) throw new Error(`${nombre}, línea ${inicio}: hay unas comillas sin cerrar.`);
+  if (campo !== "" || fila.length) cerrarFila();
+  const columnas = filas.shift().fila.map(normalizar);
+  return {
+    columnas,
+    filas: filas.map(({ linea, fila }) => {
+      if (fila.length !== columnas.length) throw new Error(`${nombre}, línea ${linea}: el número de columnas no coincide con la cabecera. Si un texto contiene el separador, ponlo entre comillas dobles.`);
+      return { linea, datos: Object.fromEntries(columnas.map((c, k) => [c, fila[k]])) };
+    }).filter(({ datos }) => Object.values(datos).some((v) => v.trim())),
+  };
+}
+function exigir(csv, columnas, nombre) {
+  const faltan = columnas.filter((c) => !csv.columnas.includes(c));
+  if (faltan.length) throw new Error(`${nombre}: faltan las columnas ${faltan.join(", ")}.`);
+}
+function aNumero(texto, donde) {
+  const limpio = texto.trim().replace(",", ".");
+  if (!/^\+?(\d+\.?\d*|\.\d+)$/.test(limpio)) throw new Error(`${donde}: '${texto}' no es un número válido.`);
+  return Number(limpio);
+}
+function aMinutos(texto, donde) {
+  const p = /^(\d+):(\d+)$/.exec(texto.trim());
+  if (p && +p[2] < 60 && (+p[1] < 24 || (+p[1] === 24 && +p[2] === 0))) return +p[1] * 60 + +p[2];
+  throw new Error(`${donde}: '${texto}' no es una hora válida (usa HH:MM).`);
+}
+function aDia(texto, donde) {
+  const i = DIAS.findIndex((d) => normalizar(d) === normalizar(texto));
+  if (i < 0) throw new Error(`${donde}: '${texto}' no es un día válido (Lunes a Domingo).`);
+  return i;
+}
+function crearTramo(dia, desde, hasta, puesto, donde) {
+  const a = aMinutos(desde, donde);
+  let b = aMinutos(hasta, donde);
+  if (a === MIN_DIA) throw new Error(`${donde}: para empezar a medianoche, usa 00:00 del día siguiente.`);
+  if (b <= a) b += MIN_DIA;
+  return { dia, inicio: dia * MIN_DIA + a, fin: dia * MIN_DIA + b, puesto: (puesto || "").trim() };
+}
+const ordenar = (tramos) => tramos.sort((x, y) => x.inicio - y.inicio || x.fin - y.fin);
+
+function cargarEmpleados(texto, nombre = "Plantilla") {
+  const csv = leerCSV(texto, nombre);
+  exigir(csv, ["id", "nombre", "horas_contrato_semanal"], nombre);
+  const empleados = new Map();
+  for (const { linea, datos } of csv.filas) {
+    const donde = `${nombre}, línea ${linea}`, id = datos.id.trim();
+    if (!id || empleados.has(id)) throw new Error(`${donde}: id vacío o repetido ('${id}').`);
+    empleados.set(id, {
+      nombre: datos.nombre.trim(), rol: (datos.rol || "").trim(),
+      contrato: aNumero(datos.horas_contrato_semanal, donde),
+      restricciones: (datos.disponibilidad_y_restricciones || "").trim(),
+      preferidos: (datos.dias_libres_preferidos || "").split("|").filter((d) => d.trim()).map((d) => aDia(d, donde)),
+    });
+  }
+  if (!empleados.size) throw new Error(`${nombre}: no contiene empleados.`);
+  return empleados;
+}
+function cargarTurnos(texto, nombre = "Cuadrante", conPuesto = false) {
+  const csv = leerCSV(texto, nombre);
+  exigir(csv, ["id", "dia", "hora_inicio", "hora_fin", ...(conPuesto ? ["puesto"] : [])], nombre);
+  const turnos = new Map();
+  for (const { linea, datos } of csv.filas) {
+    const donde = `${nombre}, línea ${linea}`, id = datos.id.trim();
+    if (!turnos.has(id)) turnos.set(id, []);
+    turnos.get(id).push(crearTramo(aDia(datos.dia, donde), datos.hora_inicio, datos.hora_fin, datos.puesto, donde));
+  }
+  if (!turnos.size) throw new Error(`${nombre}: no contiene turnos.`);
+  turnos.forEach(ordenar);
+  return turnos;
+}
+function cargarDemanda(texto, nombre = "Demanda") {
+  const csv = leerCSV(texto, nombre);
+  exigir(csv, ["dia", "franja", "hora_inicio", "hora_fin"], nombre);
+  const puestos = csv.columnas.filter((c) => c.startsWith("min_"));
+  if (!puestos.length) throw new Error(`${nombre}: no hay columnas min_* (por ejemplo, min_sala).`);
+  const franjas = csv.filas.map(({ linea, datos }) => {
+    const donde = `${nombre}, línea ${linea}`;
+    const { dia, inicio, fin } = crearTramo(aDia(datos.dia, donde), datos.hora_inicio, datos.hora_fin, "", donde);
+    return {
+      dia, inicio, fin, franja: datos.franja.trim(), nivel: (datos.nivel_demanda || "").trim(),
+      minimos: puestos.map((c) => [c.slice(4), aNumero(datos[c], donde)]),
+    };
+  });
+  if (!franjas.length) throw new Error(`${nombre}: no contiene franjas.`);
+  return franjas;
+}
+
+function agruparJornadas(tramos) {
+  const porDia = new Map();
+  for (const t of tramos) {
+    const j = porDia.get(t.dia) || { dia: t.dia, inicio: t.inicio, fin: t.fin, minutos: 0 };
+    j.inicio = Math.min(j.inicio, t.inicio); j.fin = Math.max(j.fin, t.fin); j.minutos += t.fin - t.inicio;
+    porDia.set(t.dia, j);
+  }
+  return [...porDia.values()].sort((a, b) => a.dia - b.dia);
+}
+function revisarEmpleado(id, emp, tramos, finAnterior, reglas) {
+  const incidencias = [];
+  const anotar = (nivel, regla, texto, dias = []) =>
+    incidencias.push({ nivel, regla, id, dias, mensaje: `${id} ${emp.nombre}: ${texto}` });
+  const jornadas = agruparJornadas(tramos);
+  const dia = (i) => DIAS[i].toLowerCase();
+
+  const asignadas = jornadas.reduce((s, j) => s + j.minutos, 0) / 60;
+  const diferencia = asignadas - emp.contrato;
+  if (Math.abs(diferencia) > reglas.tolerancia + 1e-9)
+    anotar(diferencia > 0 ? "ERROR" : "AVISO", "horas_contrato",
+      `${num(asignadas)} h asignadas y ${num(emp.contrato)} h de contrato (${num(Math.abs(diferencia))} h ${diferencia > 0 ? "de más" : "de menos"}).`);
+
+  let tope = null;
+  for (const t of tramos) {
+    if (tope !== null && t.inicio < tope) anotar("ERROR", "solape", `tiene tramos solapados el ${dia(t.dia)}.`, [t.dia]);
+    tope = Math.max(tope ?? 0, t.fin);
+  }
+  for (const j of jornadas) if (j.minutos > reglas.maxHorasDia * 60)
+    anotar("ERROR", "horas_dia", `${num(horasDe(j.minutos))} h el ${dia(j.dia)} (máximo ${num(reglas.maxHorasDia)} h).`, [j.dia]);
+
+  let previo = finAnterior, nombrePrevio = "la semana anterior", diaPrevio = [];
+  for (const j of jornadas) {
+    if (previo !== null && j.inicio - previo < reglas.descansoMin * 60)
+      anotar("ERROR", "descanso_jornadas", `${num(horasDe(j.inicio - previo))} h de descanso entre ${nombrePrevio} y el ${dia(j.dia)} (mínimo ${num(reglas.descansoMin)} h).`, [...diaPrevio, j.dia]);
+    previo = j.fin; nombrePrevio = `el ${dia(j.dia)}`; diaPrevio = [j.dia];
+  }
+
+  const libres = DIAS.map((_, i) => i).filter((i) => !jornadas.some((j) => j.dia === i));
+  if (libres.length < reglas.minDiasLibres)
+    anotar("ERROR", "dias_libres", `${libres.length} día(s) libre(s) (mínimo ${reglas.minDiasLibres}).`);
+  let mayor = 0, ultimo = Math.max(0, finAnterior ?? 0);
+  for (const j of jornadas) { mayor = Math.max(mayor, j.inicio - ultimo); ultimo = Math.max(ultimo, j.fin); }
+  mayor = Math.max(mayor, MIN_SEMANA - ultimo);
+  if (mayor < reglas.descansoSemanal * 60)
+    anotar("AVISO", "descanso_semanal", `su mayor descanso seguido dentro de la semana es de ${num(horasDe(mayor))} h (referencia: ${num(reglas.descansoSemanal)} h).`);
+
+  const perdidos = emp.preferidos.filter((i) => !libres.includes(i));
+  if (perdidos.length)
+    anotar("AVISO", "libres_preferidos", `trabaja en un día libre preferido (${perdidos.map((i) => DIAS[i]).join(", ")}).`, perdidos);
+  return { asignadas, diferencia, libres, incidencias };
+}
+function cubre(tramos, puesto, inicio, fin) {
+  let hasta = inicio;
+  for (const t of tramos) if (normalizar(t.puesto) === puesto && t.inicio <= hasta) hasta = Math.max(hasta, t.fin);
+  return hasta >= fin;
+}
+function finSemanaAnterior(anteriores, id) {
+  const previos = anteriores.get(id);
+  return previos ? Math.max(...previos.map((t) => t.fin)) - MIN_SEMANA : null;
+}
+function validar({ empleados, turnos, franjas, anteriores, reglas }) {
+  const incidencias = [], auditoria = new Map(), cobertura = [];
+  for (const id of turnos.keys()) if (!empleados.has(id))
+    incidencias.push({ nivel: "ERROR", regla: "empleado_desconocido", id, dias: [], mensaje: `'${id}' tiene turnos, pero no está en la plantilla.` });
+  for (const [id, emp] of empleados) {
+    const r = revisarEmpleado(id, emp, turnos.get(id) || [], finSemanaAnterior(anteriores, id), reglas);
+    auditoria.set(id, r);
+    incidencias.push(...r.incidencias);
+  }
+  const conocidos = [...turnos].filter(([id]) => empleados.has(id)).map(([, t]) => t);
+  for (const f of franjas) for (const [puesto, minimo] of f.minimos) {
+    const hay = conocidos.filter((t) => cubre(t, puesto, f.inicio, f.fin)).length;
+    cobertura.push({ dia: f.dia, franja: f.franja, nivel: f.nivel, puesto, hay, minimo });
+    if (hay < minimo) incidencias.push({
+      nivel: "AVISO", regla: "cobertura", id: null, dias: [f.dia],
+      mensaje: `${DIAS[f.dia]} ${f.franja}${f.nivel ? ` [demanda ${f.nivel.toLowerCase()}]` : ""}: ${capital(puesto)} tiene ${hay} de ${num(minimo)} personas (${minimo - hay === 1 ? "falta" : "faltan"} ${num(minimo - hay)}).`,
+    });
+  }
+  return {
+    errores: incidencias.filter((i) => i.nivel === "ERROR"),
+    avisos: incidencias.filter((i) => i.nivel === "AVISO"),
+    auditoria, cobertura,
+  };
+}
+
+const celdaCSV = (v) => /[",;\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+function exportarCSV(turnos, empleados, anonimo = false) {
+  const filas = ["id,nombre,dia,puesto,hora_inicio,hora_fin"];
+  const ids = [...empleados.keys(), ...[...turnos.keys()].filter((id) => !empleados.has(id))];
+  for (const id of ids) for (const t of turnos.get(id) || [])
+    filas.push([id, anonimo ? id : empleados.get(id)?.nombre || id, DIAS[t.dia], t.puesto, hhmm(t.inicio), hhmm(t.fin)].map(celdaCSV).join(","));
+  return filas.join("\n") + "\n";
+}
+/* Si la respuesta trae explicaciones, usa solo el bloque de código. */
+function extraerCSV(respuesta) {
+  const bloques = [...respuesta.matchAll(/```[^\n]*\r?\n([\s\S]*?)```/g)].map((m) => m[1]);
+  if (bloques.length > 1) throw new Error("La respuesta tiene varios bloques de código. Pega solo el CSV del cuadrante.");
+  return (bloques[0] ?? respuesta).trim();
+}
+function anonimizarPlantilla(texto) {
+  const { columnas, filas } = leerCSV(texto, "Plantilla");
+  return [columnas.join(","), ...filas.map(({ datos }) =>
+    columnas.map((c) => celdaCSV(c === "nombre" ? datos.id : datos[c])).join(","))].join("\n");
+}
+</script>
+
+<script>
+"use strict";
+/* INTERFAZ. Los textos de los CSV se insertan siempre como texto, nunca como HTML. */
+const TURNOS = {
+  A: ["Apertura", [["10:00", "18:00"]]], CL: ["Comida larga", [["12:00", "18:00"]]], C: ["Comida", [["12:00", "16:00"]]],
+  T: ["Cierre", [["16:00", "00:00"]]], NL: ["Cena larga", [["18:00", "00:00"]]], N: ["Cena", [["20:00", "00:00"]]],
+  P: ["Partido", [["12:00", "16:00"], ["20:00", "00:00"]]],
+};
+const $ = (id) => document.getElementById(id);
+function h(etiqueta, props = {}, ...hijos) {
+  const el = document.createElement(etiqueta);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === false || v === null) continue;
+    if (k in el && typeof v !== "string") el[k] = v;
+    else if (k === "class") el.className = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...hijos.flat().filter((x) => x !== null && x !== undefined && x !== false));
+  return el;
+}
+const ejemplo = (id) => $(id).textContent.trim() + "\n";
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+const E = {
+  esEjemplo: false, empleados: new Map(), turnos: new Map(), franjas: [], anteriores: new Map(),
+  textoEmpleados: "", textoDemanda: "", reglas: { ...REGLAS_BASE },
+  historial: [], aprobado: null, revisado: false, sinExportar: false, resultado: null, filtro: "",
+};
+
+/* ---------- Cambios de estado ---------- */
+function actualizar() { // cualquier cambio en los datos o reglas anula la aprobación
+  E.aprobado = null; E.revisado = false;
+  E.resultado = validar(E);
+  pintar();
+}
+function guardarHistorial() {
+  E.historial.push({
+    turnos: structuredClone(E.turnos), sinExportar: E.sinExportar,
+  });
+  if (E.historial.length > 50) E.historial.shift();
+}
+function vaciar() {
+  Object.assign(E, { esEjemplo: false, empleados: new Map(), turnos: new Map(), franjas: [], anteriores: new Map(), textoEmpleados: "", textoDemanda: "", historial: [], sinExportar: false, filtro: "" });
+}
+function confirmarPerdida() {
+  return !E.sinExportar || E.esEjemplo || confirm("Hay cambios en el cuadrante sin exportar. ¿Quieres continuar y perderlos?");
+}
+function cargarEjemplo() {
+  vaciar();
+  E.esEjemplo = true;
+  E.textoEmpleados = ejemplo("ej-empleados"); E.textoDemanda = ejemplo("ej-demanda");
+  E.empleados = cargarEmpleados(E.textoEmpleados);
+  E.franjas = cargarDemanda(E.textoDemanda);
+  E.turnos = cargarTurnos(ejemplo("ej-turnos"));
+  actualizar();
+}
+
+async function leerFichero(fichero) {
+  const datos = await fichero.arrayBuffer();
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(datos); }
+  catch { return new TextDecoder("windows-1252").decode(datos); }
+}
+async function abrirFicheros(ficheros) {
+  // Primero se leen y comprueban todos. Si uno falla, no se cambia nada.
+  const nuevo = {};
+  for (const f of ficheros) {
+    const texto = await leerFichero(f), { columnas } = leerCSV(texto, f.name);
+    const tipo = columnas.includes("horas_contrato_semanal") ? "plantilla"
+      : columnas.includes("franja") ? "demanda"
+      : columnas.includes("hora_inicio") && columnas.includes("id") ? "cuadrante" : null;
+    if (!tipo) throw new Error(`${f.name}: no se reconoce el tipo de fichero. Comprueba que sus columnas sean las de los ejemplos.`);
+    if (nuevo[tipo]) throw new Error(`Has seleccionado más de un fichero de ${tipo}. Elige solo uno.`);
+    nuevo[tipo] = { texto, nombre: f.name };
+  }
+  const emp = nuevo.plantilla && cargarEmpleados(nuevo.plantilla.texto, nuevo.plantilla.nombre);
+  const dem = nuevo.demanda && cargarDemanda(nuevo.demanda.texto, nuevo.demanda.nombre);
+  const conPuesto = Boolean(dem || (!E.esEjemplo && E.franjas.length));
+  const tur = nuevo.cuadrante && cargarTurnos(nuevo.cuadrante.texto, nuevo.cuadrante.nombre, conPuesto);
+  if (tur && !confirmarPerdida()) return false;
+  if (E.esEjemplo) vaciar(); // nunca se mezclan datos ficticios y reales
+  if (emp) { E.empleados = emp; E.textoEmpleados = nuevo.plantilla.texto; E.filtro = ""; }
+  if (dem) { E.franjas = dem; E.textoDemanda = nuevo.demanda.texto; }
+  if (tur) { E.turnos = tur; E.historial = []; E.sinExportar = false; }
+  actualizar();
+  return true;
+}
+
+/* ---------- Dibujo ---------- */
+function puestos() {
+  const todos = new Map();
+  const anadir = (p) => { if (p && !todos.has(normalizar(p))) todos.set(normalizar(p), p); };
+  E.empleados.forEach((e) => anadir(e.rol));
+  E.franjas.forEach((f) => f.minimos.forEach(([p]) => anadir(capital(p))));
+  E.turnos.forEach((ts) => ts.forEach((t) => anadir(t.puesto)));
+  return [...todos.values()];
+}
+function codigoDe(tramos) {
+  const firma = tramos.map((t) => [hhmm(t.inicio), hhmm(t.fin)].join()).join("|");
+  return Object.keys(TURNOS).find((c) => TURNOS[c][1].map((t) => t.join()).join("|") === firma);
+}
+function fechaDe(i) {
+  if (!$("semana").value) return null;
+  const [a, m, d] = $("semana").value.split("-").map(Number);
+  return new Date(a, m - 1, d + i);
+}
+const corta = (f) => f.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+
+function pintar() {
+  pintarEstado(); pintarFiltro(); pintarRejilla(); pintarAlertas(); pintarAprobacion(); pintarAgente(); pintarDatos();
+  $("aviso-ejemplo").hidden = !E.esEjemplo;
+  $("b-deshacer").disabled = !E.historial.length;
+  $("b-exportar").disabled = $("b-imprimir").disabled = !E.turnos.size;
+}
+function pintarEstado() {
+  const { errores, avisos, auditoria, cobertura } = E.resultado;
+  const caja = $("estado");
+  caja.hidden = !E.empleados.size;
+  if (caja.hidden) return;
+  const suma = (f) => num([...auditoria.values()].reduce((s, a) => s + f(a), 0));
+  const contrato = num([...E.empleados.values()].reduce((s, e) => s + e.contrato, 0));
+  const faltan = cobertura.reduce((s, c) => s + Math.max(0, c.minimo - c.hay), 0);
+  const [tono, texto] = !E.turnos.size ? ["", "Falta cargar el cuadrante"]
+    : E.aprobado ? ["ok", "Aprobado"]
+    : errores.length ? ["error", "Hay errores que corregir"]
+    : avisos.length ? ["aviso", "Sin errores, con avisos por revisar"] : ["ok", "Sin errores ni avisos"];
+  caja.dataset.tono = tono;
+  caja.replaceChildren(
+    h("span", { class: "veredicto" }, texto),
+    h("span", {}, h("b", {}, `${suma((a) => a.asignadas)} de ${contrato} h`), " asignadas"),
+    ...(E.turnos.size ? [
+      h("span", {}, h("b", {}, String(errores.length)), errores.length === 1 ? " error" : " errores"),
+      h("span", {}, h("b", {}, String(avisos.length)), avisos.length === 1 ? " aviso" : " avisos"),
+      h("span", {}, ...(E.franjas.length ? [h("b", {}, num(faltan)), faltan === 1 ? " puesto sin cubrir" : " puestos sin cubrir"] : ["Cobertura sin revisar: falta la demanda"])),
+    ] : []),
+  );
+}
+function pintarFiltro() {
+  const lista = [...new Set([...E.empleados.values()].map((e) => e.rol).filter(Boolean))];
+  if (!lista.includes(E.filtro)) E.filtro = "";
+  $("filtro").replaceChildren(h("option", { value: "" }, "Todos los puestos"), ...lista.map((r) => h("option", { value: r }, r)));
+  $("filtro").value = E.filtro;
+}
+function pintarRejilla() {
+  const caja = $("rejilla");
+  if (!E.empleados.size) {
+    const boton = h("button", { class: "btn pri" }, "Cargar mis CSV");
+    boton.onclick = abrirDatos;
+    caja.replaceChildren(h("div", { class: "vacio" }, h("h2", {}, "Empieza por tu plantilla"),
+      h("p", {}, "Usa los CSV de la carpeta examples como modelo. Carga la plantilla y la demanda, pide el cuadrante en la pestaña Agente y pega aquí su respuesta."), boton));
+    return;
+  }
+  const todos = [...E.turnos.values()].flat();
+  const desde = Math.min(600, ...todos.map((t) => t.inicio - t.dia * MIN_DIA));
+  const hasta = Math.max(MIN_DIA, ...todos.map((t) => t.fin - t.dia * MIN_DIA));
+  const marcas = new Map();
+  for (const i of [...E.resultado.avisos, ...E.resultado.errores]) // los errores tienen prioridad
+    if (i.id) i.dias.forEach((d) => marcas.set(`${i.id}/${d}`, i.nivel === "ERROR" ? "mal" : "ojo"));
+
+  const desconocidos = [...E.turnos.keys()].filter((id) => !E.empleados.has(id));
+  const visibles = [...E.empleados].filter(([, e]) => !E.filtro || e.rol === E.filtro);
+  const filas = [...visibles, ...desconocidos.map((id) => [id, null])];
+
+  const celda = (id, emp, d) => {
+    const tramos = (E.turnos.get(id) || []).filter((t) => t.dia === d);
+    const codigo = codigoDe(tramos), marca = marcas.get(`${id}/${d}`);
+    const horario = tramos.map((t) => `${hhmm(t.inicio)}–${hhmm(t.fin)}`);
+    const otros = [...new Set(tramos.map((t) => t.puesto).filter((p) => p && emp && normalizar(p) !== normalizar(emp.rol)))];
+    const nombre = tramos.length ? (codigo ? TURNOS[codigo][0] : "Personalizado") : "Libre";
+    const boton = h("button", {
+      class: `celda ${tramos.length ? "" : "libre"} ${marca || ""}`, type: "button", "data-celda": `${id}/${d}`,
+      "aria-label": `${emp?.nombre || id}, ${DIAS[d]}: ${nombre} ${horario.join(" y ")} ${otros.join(", ")}${marca === "mal" ? ", con error" : marca ? ", con aviso" : ""}. Editar`,
+    }, tramos.length ? h("b", {}, nombre) : "Libre",
+      horario.map((t) => h("span", { class: "tramo" }, t)),
+      otros.length ? h("span", { class: "tramo" }, `En ${otros.join(" y ")}`) : null,
+      tramos.length ? h("span", { class: "pista" }, tramos.map((t) => {
+        const i = h("i", { class: t.inicio - d * MIN_DIA >= 960 ? "n" : "" });
+        i.style.left = `${(t.inicio - d * MIN_DIA - desde) / (hasta - desde) * 100}%`;
+        i.style.width = `${(t.fin - t.inicio) / (hasta - desde) * 100}%`;
+        return i;
+      })) : null);
+    boton.onclick = () => abrirTurno(id, d);
+    return h("td", {}, boton);
+  };
+
+  const pie = !E.franjas.length ? null : h("tfoot", {}, [...new Set(E.resultado.cobertura.map((c) => c.puesto))]
+    .filter((p) => !E.filtro || p === normalizar(E.filtro))
+    .map((p) => h("tr", {}, h("th", { scope: "row" }, capital(p), h("small", { class: "sec" }, " cobertura")),
+      DIAS.map((_, d) => h("td", {}, E.resultado.cobertura.filter((c) => c.puesto === p && c.dia === d).map((c) =>
+        h("span", { class: `cob ${c.hay < c.minimo ? "falta" : ""}`, title: `${c.franja}: hay ${c.hay} y se necesitan ${num(c.minimo)}${c.nivel ? `. Demanda ${c.nivel.toLowerCase()}` : ""}` },
+          h("span", {}, c.franja), h("b", {}, `${c.hay} de ${num(c.minimo)}`))))),
+      h("td", { class: "horas" }))));
+
+  caja.replaceChildren(h("table", {},
+    h("colgroup", {}, h("col", { class: "nombre" }), DIAS.map(() => h("col")), h("col", { class: "horas" })),
+    h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Equipo"),
+      DIAS.map((d, i) => h("th", { scope: "col" }, d, fechaDe(i) ? h("small", {}, corta(fechaDe(i))) : null)),
+      h("th", { scope: "col", class: "horas" }, "Horas"))),
+    h("tbody", {}, filas.map(([id, emp]) => {
+      const a = E.resultado.auditoria.get(id);
+      const fuera = a && Math.abs(a.diferencia) > E.reglas.tolerancia + 1e-9;
+      return h("tr", {},
+        h("th", { scope: "row" }, emp?.nombre || id, h("small", {}, emp ? emp.rol : "No está en la plantilla")),
+        DIAS.map((_, d) => celda(id, emp, d)),
+        h("td", { class: `horas ${fuera ? (a.diferencia > 0 ? "mal" : "menos") : ""}` },
+          a ? [`${num(a.asignadas)} / ${num(emp.contrato)}`, h("small", {}, a.diferencia ? `${a.diferencia > 0 ? "+" : "−"}${num(Math.abs(a.diferencia))} h` : "Exactas")] : "–"));
+    })), pie));
+}
+function pintarAlertas() {
+  const { errores, avisos } = E.resultado, caja = $("h-alertas");
+  $("t-alertas").textContent = E.turnos.size && errores.length + avisos.length ? `Alertas (${errores.length + avisos.length})` : "Alertas";
+  if (!E.turnos.size) { caja.replaceChildren(h("p", { class: "sec" }, "Las alertas aparecerán cuando cargues un cuadrante.")); return; }
+  const peso = (i) => i.nivel === "ERROR" ? 0 : i.regla === "cobertura" ? 1 : i.regla === "libres_preferidos" ? 3 : 2;
+  const todas = [...errores, ...avisos].sort((a, b) => peso(a) - peso(b));
+  const titulo = (i) => i.nivel === "ERROR" ? "Error" : i.regla === "cobertura" ? "Falta personal" : i.regla === "libres_preferidos" ? "Preferencia no concedida" : "Aviso";
+  caja.replaceChildren(
+    todas.length ? h("ul", { class: "lista" }, todas.map((i) => {
+      const enlazable = i.id && i.dias.length;
+      const el = h(enlazable ? "button" : "div", { class: `alerta ${i.nivel === "ERROR" || i.regla === "cobertura" ? "error" : ""}` }, h("b", {}, titulo(i)), i.mensaje);
+      if (enlazable) el.onclick = () => irACelda(i.id, i.dias.at(-1));
+      return h("li", {}, el);
+    })) : h("p", { class: "nota ok" }, "No hay errores ni avisos en las reglas comprobadas."),
+    E.anteriores.size ? "" : h("p", { class: "sec" }, "Descanso entre domingo y lunes sin revisar: falta la semana anterior."),
+  );
+}
+function irACelda(id, dia) {
+  if (E.filtro && E.empleados.get(id)?.rol !== E.filtro) { E.filtro = ""; pintarFiltro(); pintarRejilla(); }
+  const el = [...document.querySelectorAll("[data-celda]")].find((c) => c.dataset.celda === `${id}/${dia}`);
+  el?.scrollIntoView({ block: "center", inline: "center" });
+  el?.focus({ focusVisible: true });
+}
+function pintarAprobacion() {
+  const { errores, avisos } = E.resultado, caja = $("aprobacion");
+  if (E.aprobado) {
+    const anular = h("button", { class: "btn" }, "Anular aprobación");
+    anular.onclick = () => { E.aprobado = null; E.revisado = false; pintar(); };
+    caja.replaceChildren(h("p", { class: "firma" }, `Aprobado el ${E.aprobado.toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" })}`),
+      h("p", { class: "sec" }, "Si cambias algo, tendrás que aprobarlo otra vez. Ya puedes imprimirlo o exportarlo."), anular);
+    return;
+  }
+  const limites = [...E.empleados].filter(([, e]) => e.restricciones && normalizar(e.restricciones) !== "disponibilidad total");
+  const bloqueo = !E.empleados.size || !E.turnos.size ? "Carga la plantilla y el cuadrante para poder aprobarlo."
+    : !E.franjas.length ? "Carga la demanda para revisar la cobertura antes de aprobar."
+    : errores.length ? `Corrige ${plural(errores.length, "error", "errores")} para poder aprobarlo.` : "";
+  const casilla = h("input", { type: "checkbox", checked: E.revisado, disabled: Boolean(bloqueo) });
+  const boton = h("button", { class: "btn pri ancho", disabled: Boolean(bloqueo) || !E.revisado }, "Aprobar cuadrante");
+  casilla.onchange = () => { E.revisado = casilla.checked; boton.disabled = !casilla.checked; };
+  boton.onclick = () => { E.aprobado = new Date(); pintar(); decir("Cuadrante aprobado"); };
+  caja.replaceChildren(
+    h("p", { class: "sec" }, "El panel no interpreta las restricciones escritas, los cambios de puesto ni el convenio. Compruébalos tú."),
+    limites.length ? h("details", {}, h("summary", {}, `Ver ${plural(limites.length, "restricción", "restricciones")}`),
+      h("ul", {}, limites.map(([id, e]) => h("li", {}, h("b", {}, e.nombre || id), `: ${e.restricciones}`)))) : "",
+    bloqueo ? h("p", { class: "nota aviso" }, bloqueo) : "",
+    h("label", { class: "marca" }, casilla, h("span", {}, `He revisado las restricciones, los puestos y el convenio${avisos.length && !bloqueo ? `, y acepto ${plural(avisos.length, "aviso", "avisos")}` : ""}.`)),
+    boton);
+}
+function pintarAgente() {
+  const n = E.resultado.errores.length, hay = E.turnos.size > 0;
+  $("b-generar").disabled = !E.empleados.size || !E.franjas.length;
+  $("b-corregir").disabled = !hay || !n;
+  $("b-cambio").disabled = !hay;
+  $("texto-corregir").textContent = !hay ? "Primero carga un cuadrante." : n ? `Incluye ${plural(n, "error", "errores")} y el cuadrante actual.` : "No hay errores que corregir.";
+}
+function pintarDatos() {
+  const marca = (ok, texto) => h("div", {}, texto, ": ", h("b", {}, ok));
+  $("datos-estado").replaceChildren(
+    ...(E.esEjemplo ? [h("div", {}, "Ahora se muestra el ejemplo. Se quitará al cargar tu primer fichero.")] : [
+      marca(E.empleados.size ? plural(E.empleados.size, "persona", "personas") : "sin cargar", "Plantilla"),
+      marca(E.franjas.length ? plural(E.franjas.length, "franja", "franjas") : "sin cargar", "Demanda"),
+      marca(E.turnos.size ? "cargado" : "sin cargar", "Cuadrante"),
+      marca(E.anteriores.size ? "cargada" : "sin cargar", "Semana anterior")]));
+}
+
+/* ---------- Editor de turnos ---------- */
+let edicion = null;
+function abrirTurno(id, dia) {
+  const emp = E.empleados.get(id), tramos = (E.turnos.get(id) || []).filter((t) => t.dia === dia);
+  edicion = { id, dia, emp, filas: tramos.map((t) => ({ desde: hhmm(t.inicio), hasta: hhmm(t.fin), puesto: t.puesto })) };
+  $("turno-titulo").textContent = `${emp?.nombre || id}, ${DIAS[dia].toLowerCase()}`;
+  $("turno-detalle").textContent = emp ? `${emp.rol ? `${emp.rol}. ` : ""}${emp.restricciones || "Sin restricciones indicadas"}` : "Esta persona no está en la plantilla.";
+  $("turno-codigo").replaceChildren(h("option", { value: "L" }, "Libre"),
+    ...Object.entries(TURNOS).map(([c, [n, ts]]) => h("option", { value: c }, `${c} · ${n} (${ts.map((t) => t.join("–")).join(" y ")})`)),
+    h("option", { value: "X" }, "Personalizado"));
+  $("turno-codigo").value = tramos.length ? codigoDe(tramos) || "X" : "L";
+  pintarTramos();
+  $("d-turno").showModal();
+}
+function pintarTramos() {
+  const lista = puestos();
+  $("turno-tramos").replaceChildren(...edicion.filas.map((f, n) => {
+    const desde = h("input", { type: "time", value: f.desde, required: true });
+    const hasta = h("input", { type: "time", value: f.hasta, required: true });
+    const opciones = [...new Set([...(f.puesto ? [] : [""]), ...lista])];
+    const puesto = h("select", {}, opciones.map((p) => h("option", { value: p }, p || "Sin indicar")));
+    puesto.value = lista.find((p) => normalizar(p) === normalizar(f.puesto)) ?? "";
+    const quitar = h("button", { class: "btn", type: "button", "aria-label": `Quitar tramo ${n + 1}` }, "Quitar");
+    desde.oninput = () => { f.desde = desde.value; $("turno-codigo").value = "X"; pintarEfecto(); };
+    hasta.oninput = () => { f.hasta = hasta.value; $("turno-codigo").value = "X"; pintarEfecto(); };
+    puesto.onchange = () => { f.puesto = puesto.value; pintarEfecto(); };
+    quitar.onclick = () => { edicion.filas.splice(n, 1); $("turno-codigo").value = edicion.filas.length ? "X" : "L"; pintarTramos(); };
+    return h("div", { class: "filatramo" }, h("label", { class: "campo" }, "Desde", desde), h("label", { class: "campo" }, "Hasta", hasta), h("label", { class: "campo" }, "Puesto", puesto), quitar);
+  }));
+  pintarEfecto();
+}
+function turnosEditados() {
+  const { id, dia, filas } = edicion;
+  const tramos = filas.map((f) => crearTramo(dia, f.desde, f.hasta, f.puesto, "Turno"));
+  const nuevos = new Map(E.turnos);
+  const deLaPersona = ordenar([...(E.turnos.get(id) || []).filter((t) => t.dia !== dia), ...tramos]);
+  if (deLaPersona.length) nuevos.set(id, deLaPersona); else nuevos.delete(id);
+  return nuevos;
+}
+function pintarEfecto() {
+  const nota = $("turno-efecto");
+  const mostrar = (clase, texto) => { nota.className = `nota ${clase}`; nota.textContent = texto; };
+  try {
+    const r = validar({ ...E, turnos: turnosEditados() });
+    $("b-guardar").disabled = false;
+    const clave = (i) => i.mensaje, antes = new Set([...E.resultado.errores, ...E.resultado.avisos].map(clave));
+    // Se muestran los errores de esta persona y los avisos nuevos, incluida la cobertura.
+    const errores = r.errores.filter((i) => i.id === edicion.id);
+    const avisos = r.avisos.filter((i) => !antes.has(clave(i)));
+    const a = r.auditoria.get(edicion.id);
+    const total = a ? `Semana: ${num(a.asignadas)} de ${num(edicion.emp.contrato)} h. ` : "";
+    if (errores.length) mostrar("error", total + errores.map(clave).join(" "));
+    else if (avisos.length) mostrar("aviso", total + avisos.map(clave).join(" "));
+    else mostrar("ok", total + "Sin errores ni avisos nuevos.");
+  } catch { $("b-guardar").disabled = true; mostrar("error", "Completa la hora de inicio y la de fin."); }
+}
+
+/* ---------- Acciones ---------- */
+let reloj;
+function decir(texto) {
+  $("mensaje").textContent = texto; $("mensaje").classList.add("ver");
+  clearTimeout(reloj); reloj = setTimeout(() => $("mensaje").classList.remove("ver"), 3500);
+}
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); }
+  catch { // alternativa para navegadores que bloquean el portapapeles en archivos locales
+    const t = h("textarea", {}); t.value = texto; document.body.append(t); t.select();
+    const ok = document.execCommand("copy"); t.remove();
+    if (!ok) { decir("El navegador no ha permitido copiar. Prueba con otro navegador."); return; }
+  }
+  decir("Copiado. Pégalo en el chat del coordinador.");
+}
+const anonimo = () => $("anonimo").checked;
+function textoReglas() {
+  const r = E.reglas;
+  return `Configuración: descanso mínimo entre jornadas ${num(r.descansoMin)} h; máximo ${num(r.maxHorasDia)} h por jornada; mínimo ${r.minDiasLibres} días libres; descanso semanal seguido de referencia ${num(r.descansoSemanal)} h; tolerancia ${num(r.tolerancia)} h.`;
+}
+const bloqueCSV = (texto) => "```csv\n" + texto.trim() + "\n```";
+const cuadranteActual = () => `Cuadrante actual (sustituye a las versiones anteriores):\n${bloqueCSV(exportarCSV(E.turnos, E.empleados, anonimo()))}`;
+function abrirDatos() { $("datos-error").hidden = true; $("d-datos").showModal(); }
+async function intentarCarga(tarea, error) {
+  error.hidden = true;
+  try { return await tarea(); } catch (e) { error.textContent = e.message; error.hidden = false; return false; }
+}
+
+$("b-cargar").onclick = abrirDatos;
+$("archivos").onchange = async (ev) => {
+  const ficheros = [...ev.target.files];
+  ev.target.value = "";
+  if (ficheros.length && await intentarCarga(() => abrirFicheros(ficheros), $("datos-error"))) decir("Datos cargados");
+};
+$("archivo-anterior").onchange = async (ev) => {
+  const [f] = ev.target.files;
+  ev.target.value = "";
+  if (f && await intentarCarga(async () => {
+    const previos = cargarTurnos(await leerFichero(f), f.name);
+    if (E.esEjemplo) vaciar();
+    E.anteriores = previos;
+    actualizar();
+    return true;
+  }, $("datos-error"))) decir("Semana anterior cargada");
+};
+document.addEventListener("dragover", (ev) => { ev.preventDefault(); document.body.classList.add("soltar"); });
+document.addEventListener("dragleave", (ev) => { if (!ev.relatedTarget) document.body.classList.remove("soltar"); });
+document.addEventListener("drop", async (ev) => {
+  ev.preventDefault(); document.body.classList.remove("soltar");
+  const ficheros = [...ev.dataTransfer.files];
+  if (!ficheros.length || $("d-turno").open) return;
+  if (await intentarCarga(() => abrirFicheros(ficheros), $("datos-error"))) decir("Datos cargados");
+  else if (!$("datos-error").hidden && !$("d-datos").open) $("d-datos").showModal();
+});
+$("b-vaciar").onclick = () => { vaciar(); actualizar(); abrirDatos(); };
+$("b-ejemplo").onclick = () => { if (confirmarPerdida()) { cargarEjemplo(); $("d-datos").close(); } };
+
+$("b-generar").onclick = () => copiar([
+  "Genera el cuadrante de la semana con estos datos.", textoReglas(),
+  `Plantilla:\n${bloqueCSV(anonimo() ? anonimizarPlantilla(E.textoEmpleados) : E.textoEmpleados)}`,
+  `Demanda:\n${bloqueCSV(E.textoDemanda)}`,
+  ...(E.anteriores.size ? [`Cuadrante de la semana anterior:\n${bloqueCSV(exportarCSV(E.anteriores, E.empleados, anonimo()))}`] : []),
+].join("\n\n"));
+$("b-pedir-csv").onclick = () => copiar("EXPORTAR CSV");
+$("b-corregir").onclick = () => copiar([
+  "CORREGIR:\n" + E.resultado.errores.map((i) => {
+    const nombre = E.empleados.get(i.id)?.nombre;
+    return "- " + (anonimo() && nombre ? i.mensaje.replace(`${i.id} ${nombre}:`, () => `${i.id}:`) : i.mensaje);
+  }).join("\n"), textoReglas(), cuadranteActual()].join("\n\n"));
+$("b-cambio").onclick = () => {
+  const texto = $("cambio").value.trim();
+  if (!texto) { $("cambio").focus(); decir("Escribe primero qué ha cambiado."); return; }
+  copiar([`CAMBIO: ${texto}`, textoReglas(), cuadranteActual()].join("\n\n"));
+};
+$("b-pegar").onclick = async () => {
+  const ok = await intentarCarga(() => {
+    if (!E.empleados.size) throw new Error("Carga primero la plantilla.");
+    const nuevos = cargarTurnos(extraerCSV($("pegado").value), "Respuesta", E.franjas.length > 0);
+    guardarHistorial();
+    E.turnos = nuevos; E.sinExportar = true;
+    actualizar();
+    return true;
+  }, $("error-pegado"));
+  if (ok) { $("pegado").value = ""; elegirPestana("alertas"); decir("Cuadrante cargado y revisado"); }
+};
+
+$("turno-codigo").onchange = () => {
+  const c = $("turno-codigo").value;
+  const puesto = edicion.filas[0]?.puesto || edicion.emp?.rol || "";
+  if (c === "L") edicion.filas = [];
+  else if (c !== "X") edicion.filas = TURNOS[c][1].map(([desde, hasta]) => ({ desde, hasta, puesto }));
+  else if (!edicion.filas.length) edicion.filas = [{ desde: "", hasta: "", puesto }];
+  pintarTramos();
+};
+$("b-tramo").onclick = () => {
+  edicion.filas.push({ desde: "", hasta: "", puesto: edicion.filas[0]?.puesto || edicion.emp?.rol || "" });
+  $("turno-codigo").value = "X";
+  pintarTramos();
+};
+$("f-turno").onsubmit = () => {
+  const { id, dia } = edicion, nuevos = turnosEditados();
+  if (exportarCSV(nuevos, E.empleados) !== exportarCSV(E.turnos, E.empleados)) {
+    guardarHistorial();
+    E.turnos = nuevos; E.sinExportar = true;
+    actualizar();
+  }
+  setTimeout(() => irACelda(id, dia));
+};
+document.querySelectorAll("[data-cerrar]").forEach((b) => { b.onclick = () => b.closest("dialog").close(); });
+
+function deshacer() {
+  const previo = E.historial.pop();
+  if (!previo) return;
+  Object.assign(E, previo);
+  actualizar();
+  decir("Cambio deshecho");
+}
+$("b-deshacer").onclick = deshacer;
+document.addEventListener("keydown", (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === "z" && !ev.target.closest("input, textarea, select, dialog")) { ev.preventDefault(); deshacer(); }
+});
+
+$("b-exportar").onclick = () => {
+  const url = URL.createObjectURL(new Blob(["﻿" + exportarCSV(E.turnos, E.empleados)], { type: "text/csv;charset=utf-8" }));
+  const a = h("a", { href: url, download: `cuadrante_${$("semana").value ? $("semana").value + "_" : ""}${E.aprobado ? "aprobado" : "borrador"}.csv` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  E.sinExportar = false;
+};
+function prepararImpresion() {
+  const f = fechaDe(0);
+  $("cab-impresa").replaceChildren(
+    h("h1", {}, f ? `Turnos del ${corta(f)} al ${corta(fechaDe(6))} de ${fechaDe(6).getFullYear()}` : "Turnos de la semana"),
+    h("p", {}, [E.esEjemplo ? "EJEMPLO FICTICIO" : "", E.aprobado ? `Aprobado el ${E.aprobado.toLocaleDateString("es-ES")}` : "BORRADOR SIN APROBAR", E.filtro ? `Solo ${E.filtro}` : ""].filter(Boolean).join(" · ")));
+}
+window.addEventListener("beforeprint", prepararImpresion);
+$("b-imprimir").onclick = () => window.print();
+$("filtro").onchange = () => { E.filtro = $("filtro").value; pintarRejilla(); };
+$("semana").onchange = () => { // siempre se ajusta al lunes de la semana elegida
+  const f = fechaDe(0);
+  if (f) {
+    f.setDate(f.getDate() - (f.getDay() + 6) % 7);
+    $("semana").value = [f.getFullYear(), String(f.getMonth() + 1).padStart(2, "0"), String(f.getDate()).padStart(2, "0")].join("-");
+  }
+  E.aprobado = null; E.revisado = false;
+  pintar();
+};
+
+const NOMBRES = ["alertas", "agente", "reglas"];
+function elegirPestana(nombre, foco = false) {
+  for (const n of NOMBRES) {
+    const activa = n === nombre;
+    $(`t-${n}`).setAttribute("aria-selected", activa); $(`t-${n}`).tabIndex = activa ? 0 : -1;
+    $(`h-${n}`).hidden = !activa;
+    if (activa && foco) $(`t-${n}`).focus();
+  }
+}
+NOMBRES.forEach((n, i) => {
+  $(`t-${n}`).onclick = () => elegirPestana(n);
+  $(`t-${n}`).onkeydown = (ev) => {
+    const paso = { ArrowRight: 1, ArrowLeft: 2 }[ev.key];
+    if (paso) { ev.preventDefault(); elegirPestana(NOMBRES[(i + paso) % 3], true); }
+  };
+});
+
+const formReglas = $("h-reglas");
+function pintarReglas() { for (const k in E.reglas) formReglas.elements[k].value = E.reglas[k]; }
+formReglas.oninput = (ev) => {
+  const campo = ev.target;
+  if (!campo.checkValidity()) { campo.reportValidity(); return; }
+  E.reglas[campo.name] = Number(campo.value);
+  actualizar();
+};
+// Si un valor no es válido, al salir del campo se recupera el que se está aplicando.
+formReglas.onchange = (ev) => { if (!ev.target.checkValidity()) pintarReglas(); };
+formReglas.onsubmit = (ev) => ev.preventDefault();
+$("b-reglas").onclick = () => { E.reglas = { ...REGLAS_BASE }; pintarReglas(); actualizar(); };
+
+window.addEventListener("beforeunload", (ev) => { if (E.sinExportar && !E.esEjemplo) ev.preventDefault(); });
+
+pintarReglas();
+cargarEjemplo();
+</script>
+</body>
+</html>
