@@ -1,0 +1,30 @@
+# Datos reales del negocio: NUNCA deben subirse al repositorio.
+# Guarda tus ficheros en una de estas carpetas.
+/datos/
+/privado/
+
+# Hojas de cálculo y CSV fuera de la carpeta de ejemplos
+*.xlsx
+*.xls
+*.ods
+*.csv
+!/examples/*.csv
+
+# Claves y configuración local
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*

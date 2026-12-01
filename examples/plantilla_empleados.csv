@@ -1,0 +1,13 @@
+id,nombre,rol,horas_contrato_semanal,disponibilidad_y_restricciones,dias_libres_preferidos
+E01,Lucía Romero,Sala,40,Disponibilidad total,Lunes|Martes
+E02,Marcos Vidal,Sala,40,Los jueves solo puede trabajar a partir de las 16:00,Martes|Miércoles
+E03,Nerea Santos,Sala,30,De lunes a jueves debe salir como máximo a las 18:00. Viernes a domingo sin límite,Lunes|Martes
+E04,Adrián Costa,Sala,20,No disponible lunes martes y miércoles. Jueves y viernes solo a partir de las 16:00. Sábado y domingo sin límite,Lunes|Martes|Miércoles
+E05,Paula Ferrer,Sala,20,No disponible los sábados. Puede apoyar en Barra,Miércoles|Sábado
+E06,Hugo Navarro,Barra,40,Disponibilidad total,Lunes|Martes
+E07,Carla Méndez,Barra,30,Disponibilidad total. Puede apoyar en Sala,Miércoles|Jueves
+E08,Andrés Molina,Cocina,40,Disponibilidad total,Lunes|Martes
+E09,Fátima Alaoui,Cocina,40,No puede hacer turno partido,Miércoles|Jueves
+E10,Diego Herrera,Cocina,40,Disponibilidad total,Martes|Miércoles
+E11,Rosa Jiménez,Cocina,30,Debe salir como máximo a las 18:00 todos los días,Sábado|Domingo
+E12,Iván Pardo,Cocina,20,No disponible lunes martes y miércoles,Lunes|Martes|Miércoles
